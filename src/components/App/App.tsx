@@ -1,99 +1,160 @@
-import { useState } from "react";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import ReactPaginate from "react-paginate";
-import SearchForm from "../SearchForm/SearchForm";
-import ArticleList from "../ArticleList/ArticleList";
-import { fetchArticles } from "../../services/articleService";
-import css from "./App.module.css";
+import { useId } from "react";
+import { Formik, Form, Field, FormikHelpers, ErrorMessage } from "formik";
+import * as Yup from "yup";
+import css from './App.module.css';
 
-// const fetchPerson = async () => {
-//   const response = await axios.get(`https://swapi.info/api/people/1`);
-//   return response.data;
-// };
-// export default function App() {
-//   const { data, error, isLoading, isError } = useQuery({
-//     queryKey: ["person"],
-//     queryFn: fetchPerson,
-//   });
-//   return (
-//     <>
-//       {isLoading && <p>Loading...</p>}
-//       {isError && <p>An error occurred: {error.message}</p>}
-//       {data && <pre>{JSON.stringify(data.name)}</pre>}
-//     </>
-//   );
-// }
-// dependent queries
-// const fetchCharacter = async (id: string) => {
-//   const response = await axios.get(`https://swapi.info/api/people/${id}`);
-//   return response.data;
-// };
+interface OrderFormValues {
+  username: string;
+  email: string;
+  deliveryTime: string;
+  delivery: string;
+  restrictions: string[];
+  message: string;
+}
 
-// export default function App() {
-//   const [characterId, setCharacterId] = useState("");
+const initialValues: OrderFormValues = {
+  username: "",
+  email: "",
+  deliveryTime: "",
+  delivery: "pickup",
+  restrictions: [],
+  message: "",
+};
+const validationSchema = Yup.object().shape({
+  username: Yup.string()
+    .min(2, "Name too short")
+    .max(50, "Name too long")
+    .required("Name is required"),
+  email: Yup.string()
+    .email("Invalid email address")
+    .required("Email is required"),
+  delivery: Yup.string()
+    .oneOf(["pickup", "courier", "drone"], "Invalid delivery method")
+    .required("Delivery method is required"),
+  restrictions: Yup.array().of(Yup.string()),
+  deliveryTime: Yup.string().required("Select delivery time"),
+  message: Yup.string()
+    .min(5, "Message too short")
+    .max(300, "Message too long"),
+});
 
-//   const { data, isLoading, isError, error } = useQuery({
-//     queryKey: ["character", characterId],
-//     queryFn: () => fetchCharacter(characterId),
-//     enabled: characterId !== "",
-//   });
+export default function OrderForm() {
+  const fieldId = useId();
 
-//   const handleSearch = (formData: FormData) => {
-//     const id = formData.get("id") as string;
-//     setCharacterId(id);
-//   };
-
-//   return (
-//     <>
-//       <form action={handleSearch}>
-//         <input type="text" name="id" placeholder="Enter character ID" />
-//         <button type="submit">Search</button>
-//       </form>
-//       {isLoading && <p>Loading data, please wait...</p>}
-//       {isError && <p>Whoops, something went wrong! {error?.message}</p>}
-//       {data && <pre>{JSON.stringify(data, null, 2)}</pre>}
-//     </>
-//   );
-// }
-
-export default function App() {
-  const [topic, setTopic] = useState("");
-
-  const [currentPage, setCurrentPage] = useState(1);
-
-  const { data, isLoading, isError, isSuccess } = useQuery({
-    queryKey: ["articles", topic, currentPage],
-    queryFn: () => fetchArticles(topic, currentPage),
-    enabled: topic !== "",
-    placeholderData: keepPreviousData,
-  });
-
-  const totalPages = data?.nbPages ?? 0;
-
-  const handleSearch = async (newTopic: string) => {
-    setTopic(newTopic);
-    setCurrentPage(1);
+  const handleSubmit = (
+    values: OrderFormValues,
+    actions: FormikHelpers<OrderFormValues>
+  ) => {
+    console.log(values);
+    actions.resetForm();
   };
 
   return (
-    <>
-      <SearchForm onSubmit={handleSearch} />
-      {isSuccess && totalPages > 1 && (
-        <ReactPaginate
-          pageCount={totalPages}
-          pageRangeDisplayed={5}
-          marginPagesDisplayed={1}
-          onPageChange={({ selected }) => setCurrentPage(selected + 1)}
-          forcePage={currentPage - 1}
-          containerClassName={css.pagination}
-          activeClassName={css.active}
-          nextLabel="→"
-          previousLabel="←"
+    <Formik
+      initialValues={initialValues}
+      validationSchema={validationSchema}
+      onSubmit={handleSubmit}
+    >
+      <Form className={css.form}>
+        <fieldset className={css.fieldset}>
+          <legend className={css.legend}>Client Info</legend>
+
+          <label htmlFor={`${fieldId}-username`}>Name</label>
+          <Field
+            type="text"
+            name="username"
+            id={`${fieldId}-username`}
+            className={css.input}
+          />
+          <ErrorMessage
+            name="username"
+            component="span"
+            className={css.error}
+          />
+
+          <label htmlFor={`${fieldId}-email`}>Email</label>
+          <Field
+            type="email"
+            name="email"
+            id={`${fieldId}-email`}
+            className={css.input}
+          />
+          <ErrorMessage name="email" component="span" className={css.error} />
+        </fieldset>
+
+        <fieldset className={css.fieldset}>
+          <legend className={css.legend}>Delivery Method</legend>
+
+          <label className={css.radioLabel}>
+            <Field type="radio" name="delivery" value="pickup" />
+            Pickup
+          </label>
+          <label className={css.radioLabel}>
+            <Field type="radio" name="delivery" value="courier" />
+            Courier
+          </label>
+          <label className={css.radioLabel}>
+            <Field type="radio" name="delivery" value="drone" />
+            Drone delivery
+          </label>
+          <ErrorMessage
+            name="delivery"
+            component="span"
+            className={css.error}
+          />
+        </fieldset>
+
+        <fieldset className={css.fieldset}>
+          <legend className={css.legend}>Dietary Restrictions</legend>
+
+          <label className={css.checkboxLabel}>
+            <Field type="checkbox" name="restrictions" value="vegan" />
+            Vegan
+          </label>
+          <label className={css.checkboxLabel}>
+            <Field type="checkbox" name="restrictions" value="gluten-free" />
+            Gluten-free
+          </label>
+          <label className={css.checkboxLabel}>
+            <Field type="checkbox" name="restrictions" value="nut-free" />
+            Nut-free
+          </label>
+        </fieldset>
+
+        <label htmlFor={`${fieldId}-deliveryTime`}>
+          Preferred delivery time
+        </label>
+        <Field
+          as="select"
+          name="deliveryTime"
+          id={`${fieldId}-deliveryTime`}
+          className={css.input}
+        >
+          <option value="">-- Choose delivery time --</option>
+          <option value="morning">Morning (8:00–12:00)</option>
+          <option value="afternoon">Afternoon (12:00–16:00)</option>
+          <option value="evening">Evening (16:00–20:00)</option>
+        </Field>
+        <ErrorMessage
+          name="deliveryTime"
+          component="span"
+          className={css.error}
         />
-      )}
-      {isLoading && <p>Loading data, please wait...</p>}
-      {isError && <p>Whoops, something went wrong! Please try again!</p>}
-      {data && data.hits.length > 0 && <ArticleList items={data.hits} />}
-    </>
+
+        <label htmlFor={`${fieldId}-message`}>Additional notes</label>
+        <Field
+          as="textarea"
+          name="message"
+          id={`${fieldId}-message`}
+          rows={5}
+          className={css.textarea}
+        />
+        <ErrorMessage name="message" component="span" className={css.error} />
+
+        <button type="submit" className={css.button}>
+          Place order
+        </button>
+      </Form>
+    </Formik>
   );
 }

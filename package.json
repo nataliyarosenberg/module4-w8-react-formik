@@ -1,5 +1,5 @@
 {
-  "name": "react-04-react-query",
+  "name": "module4-w8-react-formik",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,12 +10,14 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.87.1",
-    "@tanstack/react-query-devtools": "^5.87.3",
+    "@tanstack/react-query": "^5.87.4",
+    "@tanstack/react-query-devtools": "^5.87.4",
     "axios": "^1.11.0",
+    "formik": "^2.4.6",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "react-paginate": "^8.3.0"
+    "react-paginate": "^8.3.0",
+    "yup": "^1.7.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.33.0",
